@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+.pytest_cache/
+
+# Virtualenvs
+.venv/
+.venv_working/
+
+# Local scratch / temp
+.manual-tmp/
+.pytest-tmp/
+.pytest-tmp2/
+.tmp-*.png
+
+# OS / editor
+.DS_Store
+Thumbs.db
