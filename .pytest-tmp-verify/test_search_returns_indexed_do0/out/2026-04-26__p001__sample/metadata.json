@@ -1,0 +1,25 @@
+{
+  "pdf_name": "sample.pdf",
+  "source_path": "D:\\codex\\2026-04-23-open-my-chrome-open-music\\2026-04-23-open-my-chrome-open-music\\.pytest-tmp-verify\\test_search_returns_indexed_do0\\watch\\sample.pdf",
+  "fingerprint": "a1cf4f4ada7628f7fa29367d196a8b9478913f9aab1a6a72489b3b231126c905",
+  "page_count": 1,
+  "source_type": "pdf",
+  "processing_status": "processed",
+  "engine_used": "direct_text",
+  "file_size": 597,
+  "modified_ts": 1777198569.095311,
+  "skip_reason": "",
+  "error": "",
+  "processed_at": "2026-04-26T16:16:09.501821",
+  "page_results": [
+    {
+      "page_number": 1,
+      "raw_text": "[PAGE 1]\nBangladesh OCR Archive",
+      "article_text": "Bangladesh OCR Archive\n",
+      "confidence": 0.99,
+      "engine_used": "direct_text",
+      "image_path": null,
+      "notes": ""
+    }
+  ]
+}

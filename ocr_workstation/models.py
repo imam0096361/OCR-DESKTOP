@@ -18,6 +18,8 @@ class AppConfig:
     watch_folders: list[str]
     output_root: str
     watch_interval_seconds: int = 15
+    max_image_edge: int = 4200
+    pdf_render_scale: float = 2.0
     ocr_mode: str = "local_then_cloud"
     local_ocr_enabled: bool = True
     local_ocr_languages: str = "eng+ben"

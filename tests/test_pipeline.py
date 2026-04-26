@@ -53,8 +53,8 @@ class FakeLocalOCR:
     def available(self) -> bool:
         return True
 
-    def extract(self, image_path: Path) -> tuple[str, float]:
-        _ = image_path
+    def extract(self, image_path: Path, *, alternate_paths=None) -> tuple[str, float]:
+        _ = image_path, alternate_paths
         return self.text, self.confidence
 
 
@@ -165,6 +165,22 @@ def test_search_returns_indexed_documents(tmp_path: Path) -> None:
     rows = db.search_documents("Bangladesh")
     assert rows
     assert rows[0]["original_name"] == "sample.pdf"
+    db.close()
+
+
+def test_prepare_image_downscales_large_inputs(tmp_path: Path) -> None:
+    watch = tmp_path / "watch"
+    watch.mkdir()
+    image_path = watch / "huge.png"
+    Image.new("RGB", (8000, 4000), "white").save(image_path)
+
+    pipeline, db = make_pipeline(tmp_path, local_ocr=FakeLocalOCR("Local OCR text", 0.88), providers=[])
+    pipeline.config.max_image_edge = 3000
+    prepared_path, note = pipeline._prepare_image(image_path, tmp_path / "prepared.png")
+
+    with Image.open(prepared_path) as prepared:
+        assert max(prepared.size) == 3000
+    assert "Resized from 8000x4000 to 3000x1500" in note
     db.close()
 
 

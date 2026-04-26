@@ -28,6 +28,7 @@ except ImportError:  # pragma: no cover - optional dependency for tests
 
 
 SUPPORTED_SUFFIXES = {".pdf", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"}
+RESAMPLE_LANCZOS = Image.Resampling.LANCZOS if hasattr(Image, "Resampling") else Image.LANCZOS
 
 
 class LocalTesseractOCR:
@@ -760,7 +761,9 @@ class OCRPipeline:
             confidence = 0.0
             engine_used = "none"
             notes = ""
-            prepared_path = self._prepare_image(image_path, processed_path)
+            prepared_path, preparation_note = self._prepare_image(image_path, processed_path)
+            if preparation_note:
+                notes = preparation_note
 
             raw_text = ""
             use_local = mode != "cloud_only" and self.local_ocr.available()
@@ -778,9 +781,10 @@ class OCRPipeline:
                     confidence = max(confidence, provider_response.confidence)
                     engine_used = provider_response.provider_name
                     document_engine = provider_response.provider_name
-                    notes = f"Cloud fallback via {provider_response.provider_name}:{provider_response.model}"
+                    cloud_note = f"Cloud fallback via {provider_response.provider_name}:{provider_response.model}"
+                    notes = f"{notes} | {cloud_note}".strip(" |") if notes else cloud_note
                 elif self._last_cloud_error:
-                    notes = self._last_cloud_error
+                    notes = f"{notes} | {self._last_cloud_error}".strip(" |") if notes else self._last_cloud_error
 
             page_raw_text = f"[PAGE {index}]\n{raw_text.strip()}" if raw_text.strip() else ""
             if page_raw_text:
@@ -910,18 +914,26 @@ class OCRPipeline:
         temp_dir = Path(tempfile.mkdtemp(prefix="ocr_pdf_render_"))
         document = pdfium.PdfDocument(str(source_path))
         image_paths: list[Path] = []
+        render_scale = min(4.0, max(1.0, self.config.pdf_render_scale))
         for page_number in range(len(document)):
             page = document[page_number]
-            bitmap = page.render(scale=2)
+            bitmap = page.render(scale=render_scale)
             image = bitmap.to_pil()
             path = temp_dir / f"render-{page_number + 1:03d}.png"
             image.save(path, format="PNG")
             image_paths.append(path)
         return image_paths
 
-    def _prepare_image(self, source_path: Path, destination: Path) -> Path:
+    def _prepare_image(self, source_path: Path, destination: Path) -> tuple[Path, str]:
         destination.parent.mkdir(parents=True, exist_ok=True)
-        image = Image.open(source_path)
+        with Image.open(source_path) as opened_image:
+            image = opened_image.copy()
+        original_width, original_height = image.size
+        note = ""
+        resized_width, resized_height = self._bounded_size(original_width, original_height)
+        if (resized_width, resized_height) != (original_width, original_height):
+            image = image.resize((resized_width, resized_height), RESAMPLE_LANCZOS)
+            note = f"Resized from {original_width}x{original_height} to {resized_width}x{resized_height} for OCR"
         if self.config.image_preprocessing_grayscale:
             image = ImageOps.grayscale(image)
         if self.config.image_preprocessing_autocontrast:
@@ -929,7 +941,17 @@ class OCRPipeline:
         if self.config.image_preprocessing_threshold:
             image = image.point(lambda value: 255 if value > 165 else 0)
         image.save(destination, format="PNG")
-        return destination
+        return destination, note
+
+    def _bounded_size(self, width: int, height: int) -> tuple[int, int]:
+        max_edge = max(1200, self.config.max_image_edge)
+        longest_edge = max(width, height)
+        if longest_edge <= max_edge:
+            return width, height
+        scale = max_edge / longest_edge
+        resized_width = max(1, int(round(width * scale)))
+        resized_height = max(1, int(round(height * scale)))
+        return resized_width, resized_height
 
     def _assemble_result(
         self,

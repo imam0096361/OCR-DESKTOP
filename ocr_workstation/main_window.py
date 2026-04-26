@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .config import save_config
+from .config import DEFAULT_OUTPUT_ROOT, save_config
 from .database import Database
 from .models import AppConfig, ProviderSettings
 from .watcher import ProcessingWorker
@@ -655,6 +655,8 @@ class MainWindow(QMainWindow):
         behavior_form = QGridLayout(behavior_group)
         self.watch_interval_input = QLineEdit(str(self.config.watch_interval_seconds))
         self.threshold_input = QLineEdit(str(self.config.fallback_confidence_threshold))
+        self.max_image_edge_input = QLineEdit(str(self.config.max_image_edge))
+        self.pdf_render_scale_input = QLineEdit(str(self.config.pdf_render_scale))
         self.ocr_mode_input = QComboBox()
         self.ocr_mode_input.addItem("Local then Cloud", "local_then_cloud")
         self.ocr_mode_input.addItem("Cloud Only", "cloud_only")
@@ -679,11 +681,15 @@ class MainWindow(QMainWindow):
         behavior_form.addWidget(self.ocr_mode_input, 0, 3)
         behavior_form.addWidget(QLabel("Fallback Confidence"), 1, 0)
         behavior_form.addWidget(self.threshold_input, 1, 1)
-        behavior_form.addWidget(self.local_ocr_checkbox, 2, 0)
-        behavior_form.addWidget(self.cloud_checkbox, 2, 1)
-        behavior_form.addWidget(self.gray_checkbox, 2, 2)
-        behavior_form.addWidget(self.autocontrast_checkbox, 2, 3)
-        behavior_form.addWidget(self.threshold_checkbox, 3, 0)
+        behavior_form.addWidget(QLabel("Max Image Edge (px)"), 1, 2)
+        behavior_form.addWidget(self.max_image_edge_input, 1, 3)
+        behavior_form.addWidget(QLabel("PDF Render Scale"), 2, 0)
+        behavior_form.addWidget(self.pdf_render_scale_input, 2, 1)
+        behavior_form.addWidget(self.local_ocr_checkbox, 3, 0)
+        behavior_form.addWidget(self.cloud_checkbox, 3, 1)
+        behavior_form.addWidget(self.gray_checkbox, 3, 2)
+        behavior_form.addWidget(self.autocontrast_checkbox, 3, 3)
+        behavior_form.addWidget(self.threshold_checkbox, 4, 0)
         top_layout.addWidget(behavior_group)
 
         provider_group = QGroupBox("Providers")
@@ -876,12 +882,17 @@ class MainWindow(QMainWindow):
     def browse_output_root(self) -> None:
         folder = QFileDialog.getExistingDirectory(self, "Select output root")
         if folder:
-            self.output_root_input.setText(folder)
+            self.output_root_input.setText(self._normalize_output_root(folder))
 
     def save_settings(self) -> None:
-        self.config.output_root = self.output_root_input.text().strip()
+        previous_output_root = self.config.output_root
+        normalized_output_root = self._normalize_output_root(self.output_root_input.text())
+        self.config.output_root = normalized_output_root or DEFAULT_OUTPUT_ROOT
+        self.output_root_input.setText(self.config.output_root)
         self.config.tesseract_path = self.tesseract_path_input.text().strip()
         self.config.watch_interval_seconds = int(self.watch_interval_input.text().strip() or "15")
+        self.config.max_image_edge = max(1200, int(self.max_image_edge_input.text().strip() or "4200"))
+        self.config.pdf_render_scale = min(4.0, max(1.0, float(self.pdf_render_scale_input.text().strip() or "2.0")))
         self.config.ocr_mode = str(self.ocr_mode_input.currentData() or "local_then_cloud")
         self.config.fallback_confidence_threshold = float(self.threshold_input.text().strip() or "0.72")
         self.config.local_ocr_enabled = self.local_ocr_checkbox.isChecked()
@@ -898,9 +909,12 @@ class MainWindow(QMainWindow):
             )
             setattr(self.config, name, settings)
         save_config(self.config)
+        if previous_output_root != self.config.output_root:
+            if not self._switch_output_root_database(previous_output_root, self.config.output_root):
+                return
         self.worker.pipeline.refresh_runtime()
-        self.settings_log.append("Settings saved.")
-        self.append_log("Settings saved.")
+        self.settings_log.append(f"Settings saved. Output root: {self.config.output_root}")
+        self.append_log(f"Settings saved. Output root: {self.config.output_root}")
         self.worker.request_scan()
 
     def append_log(self, message: str) -> None:
@@ -1174,3 +1188,34 @@ class MainWindow(QMainWindow):
             return ""
         except OSError as exc:
             return str(exc)
+
+    @staticmethod
+    def _normalize_output_root(value: str) -> str:
+        cleaned = value.strip().strip('"').strip("'")
+        if not cleaned:
+            return ""
+        if cleaned.startswith("//") or cleaned.startswith("\\\\"):
+            return str(Path(cleaned))
+        return str(Path(cleaned).expanduser())
+
+    def _switch_output_root_database(self, previous_output_root: str, new_output_root: str) -> bool:
+        if self.worker.active_item():
+            QMessageBox.warning(
+                self,
+                "Output Root Busy",
+                "A document is processing right now. Wait until it finishes before changing the output root.",
+            )
+            self.config.output_root = previous_output_root
+            self.output_root_input.setText(previous_output_root)
+            save_config(self.config)
+            return False
+
+        new_db = Database(Path(new_output_root) / "ocr_workstation.sqlite3")
+        old_db = self.db
+        self.db = new_db
+        self.worker.db = new_db
+        self.worker.pipeline.db = new_db
+        old_db.close()
+        self._clear_selected_state()
+        self.settings_log.append(f"Switched archive database to {new_output_root}")
+        return True

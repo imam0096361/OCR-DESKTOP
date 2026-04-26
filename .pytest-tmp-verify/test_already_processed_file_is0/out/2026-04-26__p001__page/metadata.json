@@ -1,0 +1,25 @@
+{
+  "pdf_name": "page.png",
+  "source_path": "D:\\codex\\2026-04-23-open-my-chrome-open-music\\2026-04-23-open-my-chrome-open-music\\.pytest-tmp-verify\\test_already_processed_file_is0\\watch\\page.png",
+  "fingerprint": "79cdd1a63fd828fb6664f8751febabe2f1b487d1a4e59a78dafe18ea1899c712",
+  "page_count": 1,
+  "source_type": "image",
+  "processing_status": "processed",
+  "engine_used": "tesseract",
+  "file_size": 338,
+  "modified_ts": 1777198568.567726,
+  "skip_reason": "",
+  "error": "",
+  "processed_at": "2026-04-26T16:16:08.956682",
+  "page_results": [
+    {
+      "page_number": 1,
+      "raw_text": "[PAGE 1]\nLocal OCR text",
+      "article_text": "Local OCR text\n",
+      "confidence": 0.88,
+      "engine_used": "tesseract",
+      "image_path": "D:\\codex\\2026-04-23-open-my-chrome-open-music\\2026-04-23-open-my-chrome-open-music\\.pytest-tmp-verify\\test_already_processed_file_is0\\out\\2026-04-26__p001__page\\pages\\page-001.png",
+      "notes": ""
+    }
+  ]
+}

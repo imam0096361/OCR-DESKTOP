@@ -1,0 +1,25 @@
+{
+  "pdf_name": "page.png",
+  "source_path": "D:\\codex\\2026-04-23-open-my-chrome-open-music\\2026-04-23-open-my-chrome-open-music\\.pytest-tmp-verify\\test_low_confidence_image_uses0\\watch\\page.png",
+  "fingerprint": "4851ffc2faf7696cb157bac8a12aebf1937073a05ab1e736aac82df32ff25f4c",
+  "page_count": 1,
+  "source_type": "image",
+  "processing_status": "processed",
+  "engine_used": "fakecloud",
+  "file_size": 338,
+  "modified_ts": 1777198567.3518898,
+  "skip_reason": "",
+  "error": "",
+  "processed_at": "2026-04-26T16:16:08.418592",
+  "page_results": [
+    {
+      "page_number": 1,
+      "raw_text": "[PAGE 1]\nCloud OCR repaired text",
+      "article_text": "Cloud OCR repaired text\n",
+      "confidence": 0.91,
+      "engine_used": "fakecloud",
+      "image_path": "D:\\codex\\2026-04-23-open-my-chrome-open-music\\2026-04-23-open-my-chrome-open-music\\.pytest-tmp-verify\\test_low_confidence_image_uses0\\out\\2026-04-26__p001__page\\pages\\page-001.png",
+      "notes": "Cloud fallback via fakecloud:fake-model"
+    }
+  ]
+}

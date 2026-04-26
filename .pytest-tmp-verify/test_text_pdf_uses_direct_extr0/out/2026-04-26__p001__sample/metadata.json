@@ -1,0 +1,25 @@
+{
+  "pdf_name": "sample.pdf",
+  "source_path": "D:\\codex\\2026-04-23-open-my-chrome-open-music\\2026-04-23-open-my-chrome-open-music\\.pytest-tmp-verify\\test_text_pdf_uses_direct_extr0\\watch\\sample.pdf",
+  "fingerprint": "d87436f22b812013ae13c06a6c5ecd4e727dd15707656a9fd0e1be168f402e5c",
+  "page_count": 1,
+  "source_type": "pdf",
+  "processing_status": "processed",
+  "engine_used": "direct_text",
+  "file_size": 584,
+  "modified_ts": 1777198566.178137,
+  "skip_reason": "",
+  "error": "",
+  "processed_at": "2026-04-26T16:16:06.645931",
+  "page_results": [
+    {
+      "page_number": 1,
+      "raw_text": "[PAGE 1]\nHello OCR",
+      "article_text": "Hello OCR\n",
+      "confidence": 0.99,
+      "engine_used": "direct_text",
+      "image_path": null,
+      "notes": ""
+    }
+  ]
+}
